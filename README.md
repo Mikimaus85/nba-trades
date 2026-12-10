@@ -1,6 +1,6 @@
 # NBA Trade-Simulator
 
-Trades mit 2 bis 5 NBA-Teams bauen, nach CBA-Regeln prüfen, durchführen, speichern und per Siege-Prognose bewerten. Aktualisiert sich beim Öffnen automatisch live (Bilanzen, Kader, Statistiken, Verletzungen) und per Knopf „↻ Aktualisieren“.
+Trades mit 2 bis 5 NBA-Teams bauen, mit dem Trade-Finder passende Partner finden, nach CBA-Regeln prüfen, durchführen, speichern und per Siege-Prognose bewerten. Aktualisiert sich beim Öffnen automatisch live (Bilanzen, Kader, Statistiken, Verletzungen) und per Knopf „↻ Aktualisieren“.
 
 ## Hochladen vom iPhone
 
