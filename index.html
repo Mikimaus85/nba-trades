@@ -180,6 +180,10 @@ details.more summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--m
 .tgrid button{min-height:50px;border:0;border-radius:12px;color:#fff;font-weight:800;font-stretch:85%;cursor:pointer;font-size:15px;transition:transform .12s}
 .tgrid button:hover{transform:translateY(-2px)}
 .tgrid button:disabled{opacity:.2;cursor:default;transform:none}
+.tgrid button.fok{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--grn)}
+.tgrid button.fbad{opacity:.3;filter:grayscale(.6)}
+.tgrid button .fl{display:block;font-size:10px;font-weight:700;opacity:.9}
+.fhint{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--grn) 14%,var(--bg));font-size:14px}
 .addcard{border:2px dashed var(--ln);border-radius:20px;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;cursor:pointer;font-weight:800;font-size:18px;color:var(--mut);align-self:start}
 .addcard:hover{border-color:var(--acc);color:var(--acc2)}
 .addcard span:first-child{font-size:34px;line-height:1}
@@ -618,7 +622,7 @@ function defTo(f){const ts=cur().teams,n=ts.length,i=ts.indexOf(f);for(let k=1;k
 function validate(){const c=cur();
   if(!Array.isArray(c.teams)||c.teams.length<2)c.teams=['',''];c.teams=c.teams.slice(0,5).map(ab=>T[ab]?ab:'');
   c.as=(c.as||[]).filter(a=>T[a.f]&&c.teams.includes(a.f)&&(a.t==='p'?findP(a.f,a.n):pickOK(a)));
-  c.as.forEach(a=>{if(!a.to||a.to===a.f||!c.teams.includes(a.to))a.to=defTo(a.f)});c.as=c.as.filter(a=>a.to);c.tab=c.tab||{};c.q=c.q||{};
+  c.as.forEach(a=>{if(!a.to||a.to===a.f||!c.teams.includes(a.to))a.to=defTo(a.f)});if(filled().length>=2)c.as=c.as.filter(a=>a.to);c.tab=c.tab||{};c.q=c.q||{};
 }
 
 /* ---------- Teamstärke & Siege ---------- */
@@ -688,7 +692,7 @@ function plRow(ab,p,on,cand,col){
 function cardHTML(i,R){
   const c=cur(),ab=c.teams[i],t=T[ab],rm=c.teams.length>2?'<button class="ibtn" type="button" data-act="rm" data-i="'+i+'" aria-label="Team entfernen">×</button>':'';
   if(!t)return '<div class="card"><div class="chead" style="background:#26272d"><div><h3>Team '+(i+1)+' wählen</h3><div class="meta">Tippe auf ein Team</div></div><div class="tools">'+rm+'</div></div>'+
-    '<div class="picker">'+[['O','Osten'],['W','Westen']].map(([k,l])=>'<h4>'+l+'</h4><div class="tgrid">'+teamsBy(k).map(x=>'<button type="button" data-act="pick" data-i="'+i+'" data-ab="'+x.ab+'" style="background:'+esc(x.col)+'" title="'+esc(x.name)+'"'+(c.teams.includes(x.ab)?' disabled':'')+'>'+x.ab+'</button>').join('')+'</div>').join('')+'</div></div>';
+    '<div class="picker">'+(fSources().length?'<p class="fhint" data-fhint>Grün umrandet = dort klappt der Trade. Tippen übernimmt gleich das passende Gegenpaket.</p>':'')+[['O','Osten'],['W','Westen']].map(([k,l])=>'<h4>'+l+'</h4><div class="tgrid">'+teamsBy(k).map(x=>'<button type="button" data-act="pick" data-i="'+i+'" data-ab="'+x.ab+'" style="background:'+esc(x.col)+'" title="'+esc(x.name)+'"'+(c.teams.includes(x.ab)?' disabled':'')+'>'+x.ab+'</button>').join('')+'</div>').join('')+'</div></div>';
   const r=R.find(x=>x.ab===ab),st=r&&r.any?(r.ok?' ok':' bad'):'',tab=c.tab[ab]||'k';
   const opts=['O','W'].map(k=>'<optgroup label="'+(k==='O'?'Osten':'Westen')+'">'+teamsBy(k).map(x=>'<option value="'+x.ab+'"'+(x.ab===ab?' selected':'')+(x.ab!==ab&&c.teams.includes(x.ab)?' disabled':'')+'>'+esc(x.name)+'</option>').join('')+'</optgroup>').join('');
   return '<div class="card'+st+'" id="s-'+ab+'"><div class="chead" style="background:'+esc(t.col)+'"><span class="wm">'+ab+'</span><div><h3>'+esc(t.name)+'</h3><div class="meta">'+esc(t.rec)+' · '+(confOf(t)==='O'?'Osten':'Westen')+' · Team wechseln ▾</div></div>'+
@@ -748,7 +752,8 @@ function drawStage(R){
 function renderVerdict(R){
   const c=cur(),ok=tradeOK(R),act=R.filter(r=>r.any),h=$('#vhead'),sub=$('#vsub');
   h.className='';
-  if(filled().length<2){h.textContent='Wähle zwei Teams';sub.textContent='Alle 30 Teams stehen zur Wahl, bis zu fünf in einem Trade.'}
+  if(filled().length<2&&c.as.length){h.textContent='Wähle den Partner';sub.textContent='Grün umrandete Teams können den Trade machen – siehe Teamauswahl und Trade-Finder.'}
+  else if(filled().length<2){h.textContent='Wähle ein Team';sub.textContent='Tippe Spieler oder Picks an – die App zeigt dir sofort, mit welchen Teams es klappt.'}
   else if(!c.as.length){h.textContent='Wähle Spieler oder Picks';sub.textContent='Grüner Rand im Kader = würde direkt funktionieren.'}
   else if(act.length<2){h.textContent='Noch einseitig';sub.textContent='Mindestens zwei Teams müssen etwas bekommen oder abgeben.';h.className='badv'}
   else{h.textContent=ok?'✓ Trade funktioniert':'✗ Trade funktioniert so nicht';h.className=ok?'okv':'badv';sub.textContent=act.map(r=>r.ab+' '+sgn(rating(r).d82)+' Siege').join(' · ')+(ok?'':' · Tipps im Bescheid, passende Partner im Trade-Finder')}
@@ -757,7 +762,7 @@ function renderVerdict(R){
   $('#slipp').hidden=!c.as.length;$('#resp').hidden=!c.as.length;
   const many=filled().length>2;
   $('#slip').innerHTML=c.as.map((a,j)=>'<div class="row"><i style="background:'+esc(T[a.f].col)+'"></i><span><b>'+esc(a.t==='p'?a.n:pkName(a.y,a.r,a.s))+'</b><span class="none">von '+esc(T[a.f].name)+'</span></span>'+
-    (many?'<select data-act="dest" data-j="'+j+'" aria-label="Empfänger">'+filled().filter(x=>x!==a.f).map(x=>'<option value="'+x+'"'+(x===a.to?' selected':'')+'>→ '+esc(T[x].name)+'</option>').join('')+'</select>':'<span class="none">→ '+esc(a.to)+'</span>')+
+    (many?'<select data-act="dest" data-j="'+j+'" aria-label="Empfänger">'+filled().filter(x=>x!==a.f).map(x=>'<option value="'+x+'"'+(x===a.to?' selected':'')+'>→ '+esc(T[x].name)+'</option>').join('')+'</select>':'<span class="none">→ '+(a.to?esc(a.to):'Partner wählen')+'</span>')+
     '<button class="x" type="button" data-act="unsel" data-j="'+j+'" aria-label="Entfernen">×</button></div>').join('');
   $('#res').innerHTML=R.filter(r=>r.any).map(r=>{const g=rating(r),t=r.t,pct=Math.min(50,Math.abs(g.d82)/15*50),col=g.d82>=0?'var(--grn)':'var(--red)';
     const word=g.d82>=1.5?'stärker':g.d82>=.5?'etwas stärker':g.d82<=-1.5?'schwächer':g.d82<=-.5?'etwas schwächer':'kaum verändert';
@@ -771,7 +776,7 @@ function renderVerdict(R){
      '<details class="more"'+(r.ok?'':' open')+'><summary>'+(r.ok?'Regeln erfüllt':'Regelverstoß ansehen')+'</summary><ul class="chk">'+r.c.map(x=>'<li class="'+(x.ok?(x.w?'w':''):'x')+'">'+(x.ok?(x.w?'! ':'✓ '):'✗ ')+esc(x.t)+(x.tip?'<br><b>Tipp:</b> '+esc(x.tip):'')+'</li>').join('')+'</ul></details></div></div>'}).join('');
   $('#aibox').hidden=!(sample||ENV.ai);
   const dock=$('#dock');dock.classList.toggle('show',c.as.length>0);document.body.classList.toggle('docked',c.as.length>0);
-  $('#dockst').innerHTML=c.as.length?(act.length<2?'Noch einseitig':ok?'✓ Funktioniert':'✗ Funktioniert nicht')+'<small>'+esc(act.map(r=>r.ab+' '+sgn(rating(r).d82)).join(' · '))+'</small>':'';
+  $('#dockst').innerHTML=c.as.length?(filled().length<2?'Partner wählen – grüne Teams gehen':act.length<2?'Noch einseitig':ok?'✓ Funktioniert':'✗ Funktioniert nicht')+'<small>'+esc(act.map(r=>r.ab+' '+sgn(rating(r).d82)).join(' · '))+'</small>':'';
 }
 function itemTitle(x){return x.title||''}
 function renderLib(){
@@ -803,7 +808,7 @@ async function renderStore(){const el=$('#store');if(!el||!D)return;
   el.innerHTML=h;
 }
 function render(){validate();const R=evalAll();renderCards(R);renderVerdict(R);drawStage(R);renderLib();queueFinder()}
-function refresh(){validate();const R=evalAll();renderLists();renderVerdict(R);drawStage(R);renderLib();queueFinder()}
+function refresh(){validate();const R=evalAll();if(filled().length<2)renderCards(R);else renderLists();renderVerdict(R);drawStage(R);renderLib();queueFinder()}
 
 function title(){return filled().map(ab=>{const g=cur().as.filter(a=>a.to===ab).map(short);return ab+' bekommt '+(g.join(', ')||'nichts')}).join(' · ')}
 function tradeText(){const R=evalAll();
@@ -857,10 +862,12 @@ function renderFinder(){
   const box=$('#finder'),srcs=fSources(),sub=$('#fsub'),more=$('#fMore');if(!box||!D)return;
   if(!srcs.includes(fSrc))fSrc=srcs[0]||'';
   $('#fsrc').innerHTML=srcs.length>1?srcs.map(ab=>'<button type="button" data-act="fsrc" data-ab="'+ab+'" aria-pressed="'+(ab===fSrc)+'">Angebot von '+esc(T[ab].name)+'</button>').join(''):'';
-  if(!fSrc){box.innerHTML='';more.hidden=true;fRes=null;fKey='';sub.textContent='Tippe bei einem Team Spieler oder Picks an – der Finder prüft sofort alle anderen Teams und schlägt passende Gegenpakete vor.';return}
+  if(!fSrc){document.querySelectorAll('.tgrid button').forEach(x=>{x.classList.remove('fok','fbad');const l=x.querySelector('.fl');if(l)l.remove()});box.innerHTML='';more.hidden=true;fRes=null;fKey='';sub.textContent='Tippe bei einem Team Spieler oder Picks an – der Finder prüft sofort alle anderen Teams und schlägt passende Gegenpakete vor.';return}
   const give=cur().as.filter(a=>a.f===fSrc),key=fSrc+'|'+S.hist.length+'|'+give.map(akey).join(',');
   if(key!==fKey){fKey=key;fRes=finderCalc(fSrc)}
   const ok=fRes.filter(r=>r.best),bad=fRes.filter(r=>!r.best);
+  document.querySelectorAll('.tgrid button[data-ab]').forEach(x=>{const r=fRes.find(z=>z.o.ab===x.dataset.ab);x.classList.toggle('fok',!!(r&&r.best));x.classList.toggle('fbad',!!(r&&!r.best));
+    let l=x.querySelector('.fl');if(r&&r.best){if(!l){l=document.createElement('span');l.className='fl';x.append(l)}l.textContent='✓ möglich'}else if(l)l.remove();x.title=T[x.dataset.ab].name+(r?(r.best?' – Trade möglich':' – '+r.why):'')});
   sub.textContent=T[fSrc].name+' gibt '+give.map(a=>a.t==='p'?a.n:pkName(a.y,a.r,a.s)).join(', ')+' ab → möglich bei '+ok.length+' von '+fRes.length+' Teams.';
   const card=r=>{const o=r.o,h='<div class="fh" style="background:'+esc(o.col)+'"><span>'+o.ab+'</span>'+esc(o.name)+'</div>';
     if(!r.best)return '<div class="fc bad">'+h+'<div class="fb"><p>✗ '+esc(r.why)+'</p></div></div>';
@@ -888,14 +895,16 @@ function setup(){
     const b=e.target.closest('button');if(!b)return;const a=b.dataset.act,c=cur();
     if(b.dataset.g){const [ab,n]=b.dataset.g.split('|');let i=c.teams.indexOf(ab);
       if(i<0){i=c.teams.indexOf('');if(i<0){if(c.teams.length<5){c.teams.push('');i=c.teams.length-1}else i=c.teams.length-1}c.as=c.as.filter(x=>x.f!==c.teams[i]);c.teams[i]=ab}
-      c.tab[ab]='k';c.q[ab]='';validate();if(defTo(ab)&&!c.as.some(x=>x.t==='p'&&x.f===ab&&x.n===n))c.as.push({t:'p',f:ab,n,to:defTo(ab)});
+      c.tab[ab]='k';c.q[ab]='';validate();if(!c.as.some(x=>x.t==='p'&&x.f===ab&&x.n===n))c.as.push({t:'p',f:ab,n,to:defTo(ab)});
       $('#gq').value='';$('#gres').hidden=true;$('#gq').classList.remove('ok','bad');touch();render();const s=document.getElementById('s-'+ab);if(s)s.scrollIntoView({behavior:'smooth',block:'start'});return}
     switch(a){
-      case 'pick':return setTeam(+b.dataset.i,b.dataset.ab);
+      case 'pick':{const ab=b.dataset.ab,r=fSrc&&fRes&&fRes.find(x=>x.o.ab===ab);
+        if(r&&r.best&&!c.teams[+b.dataset.i]&&filled().length===1&&filled()[0]===fSrc){c.teams[+b.dataset.i]=ab;c.as=JSON.parse(JSON.stringify(r.best.as));touch();render();toast('Vorschlag mit '+T[ab].name+' übernommen – du kannst ihn ändern');return}
+        return setTeam(+b.dataset.i,b.dataset.ab)}
       case 'add':if(c.teams.length<5){c.teams.push('');touch();render();const cs=document.querySelectorAll('.card');cs[cs.length-1]&&cs[cs.length-1].scrollIntoView({behavior:'smooth',block:'nearest'})}return;
       case 'rm':{const i=+b.dataset.i,ab=c.teams[i];c.teams.splice(i,1);c.as=c.as.filter(x=>x.f!==ab);touch();render();return}
       case 'tab':c.tab[b.dataset.ab]=b.dataset.t;touch();render();return;
-      case 'pl':case 'pk':{const ab=b.dataset.ab;if(!defTo(ab)){toast('Wähle zuerst ein zweites Team');return}
+      case 'pl':case 'pk':{const ab=b.dataset.ab;
         const x=a==='pl'?{t:'p',f:ab,n:b.dataset.p}:{t:'k',f:ab,y:b.dataset.y,r:b.dataset.r,i:+b.dataset.i,s:T[ab].picks[b.dataset.y][b.dataset.r][+b.dataset.i]};
         const j=c.as.findIndex(z=>akey(z)===akey(x));if(j<0){x.to=defTo(ab);c.as.push(x)}else c.as.splice(j,1);touch();refresh();return}
       case 'unsel':c.as.splice(+b.dataset.j,1);touch();refresh();return;
